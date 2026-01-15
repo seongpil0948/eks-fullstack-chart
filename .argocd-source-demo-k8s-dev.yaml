@@ -1,0 +1,17 @@
+helm:
+  parameters:
+  - name: global.imageRegistry
+    value: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com
+    forcestring: false
+  - name: backend.image.repository
+    value: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-backend
+    forcestring: true
+  - name: backend.image.tag
+    value: 370621a4
+    forcestring: true
+  - name: frontend.image.repository
+    value: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-frontend
+    forcestring: true
+  - name: frontend.image.tag
+    value: 370621a4
+    forcestring: true
