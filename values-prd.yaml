@@ -12,11 +12,11 @@
 fullnameOverride: "demo-k8s"
 
 # -----------------------------------------------------------------------------
-# Image Configuration - Production ECR Repository
-# apps/demo/k8s-backend-prd, apps/demo/k8s-frontend-prd
+# Image Configuration
+# ECR repository는 ImageUpdater CR에서 관리 (20_imageupdater-demo-k8s.yaml)
+# Image Updater가 .argocd-source-demo-k8s-prd.yaml에 자동으로 이미지 정보 커밋
 # -----------------------------------------------------------------------------
-backendImageRepository: "apps/demo/k8s-backend-prd"
-frontendImageRepository: "apps/demo/k8s-frontend-prd"
+# (이미지 리포지토리 설정은 ImageUpdater CR로 이동됨)
 
 # -----------------------------------------------------------------------------
 # HTTPRoute - Production Domain
