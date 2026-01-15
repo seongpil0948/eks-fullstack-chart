@@ -1,0 +1,66 @@
+# =============================================================================
+# Development Environment Values
+# =============================================================================
+# Usage: helm upgrade --install demo-k8s-dev ./demo-k8s-chart \
+#          --values values.yaml --values values-dev.yaml \
+#          --namespace demo-k8s-dev
+
+# -----------------------------------------------------------------------------
+# Override fullname to ensure predictable resource names
+# Results in: demo-k8s-dev-backend, demo-k8s-dev-frontend
+# -----------------------------------------------------------------------------
+fullnameOverride: "demo-k8s-dev"
+
+# -----------------------------------------------------------------------------
+# HTTPRoute - Development Domain
+# -----------------------------------------------------------------------------
+httpRoute:
+  hostnames:
+    - "demo-k8s-dev.dwoong.com"
+
+# -----------------------------------------------------------------------------
+# Backend - Development Settings
+# -----------------------------------------------------------------------------
+backend:
+  replicaCount: 1
+
+  env:
+    - name: SPRING_PROFILES_ACTIVE
+      value: "kubernetes,dev"
+    - name: JAVA_OPTS
+      value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# -----------------------------------------------------------------------------
+# Frontend - Development Settings
+# -----------------------------------------------------------------------------
+frontend:
+  replicaCount: 1
+
+  env:
+    - name: NODE_ENV
+      value: "development"
+
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "50m"
+    limits:
+      memory: "256Mi"
+      cpu: "250m"
+
+# -----------------------------------------------------------------------------
+# HPA - Development (Disabled for cost)
+# -----------------------------------------------------------------------------
+autoscaling:
+  backend:
+    enabled: false
+  frontend:
+    enabled: false

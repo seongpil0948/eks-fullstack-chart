@@ -1,0 +1,253 @@
+# =============================================================================
+# Helm Chart Values - Multi-Component (Backend + Frontend)
+# =============================================================================
+#
+# 배포 명령어:
+# helm upgrade --install demo-k8s ./demo-k8s-chart \
+#   --set backend.image.tag=$GIT_SHORT_HASH \
+#   --set frontend.image.tag=$GIT_SHORT_HASH \
+#   --namespace demo-k8s-prd
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Global Settings
+# -----------------------------------------------------------------------------
+global:
+  # AWS ECR Registry URL
+  imageRegistry: "725129837589.dkr.ecr.ap-northeast-2.amazonaws.com"
+  # 공통 이미지 Pull Policy
+  imagePullPolicy: IfNotPresent
+
+# ECR 접근을 위한 imagePullSecrets (IRSA 사용 시 불필요)
+imagePullSecrets:
+  []
+  # - name: ecr-registry-secret
+
+# 이름 오버라이드
+nameOverride: ""
+fullnameOverride: ""
+
+# -----------------------------------------------------------------------------
+# Backend (Spring Boot) Configuration
+# -----------------------------------------------------------------------------
+backend:
+  enabled: true
+
+  # Replica 설정
+  replicaCount: 2
+
+  # 컨테이너 이미지
+  image:
+    repository: apps/demo/k8s-backend
+    # tag: Git Short Hash로 동적 설정 (helm upgrade --set backend.image.tag=abc1234)
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  # 서비스 설정
+  service:
+    type: ClusterIP
+    port: 8080
+    targetPort: 8080
+
+  # 리소스 제한
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+  # Liveness Probe (애플리케이션 정상 동작 확인)
+  livenessProbe:
+    httpGet:
+      path: /actuator/health/liveness
+      port: http
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # Readiness Probe (트래픽 수신 준비 확인)
+  readinessProbe:
+    httpGet:
+      path: /actuator/health/readiness
+      port: http
+    initialDelaySeconds: 30
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  # 환경변수
+  env:
+    - name: SPRING_PROFILES_ACTIVE
+      value: "kubernetes"
+    - name: JAVA_OPTS
+      value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+
+  # ConfigMap에서 환경변수 로드
+  envFrom: []
+
+  # Pod 어노테이션
+  podAnnotations: {}
+
+  # Pod 보안 컨텍스트
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    fsGroup: 1001
+
+  # 컨테이너 보안 컨텍스트
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop:
+        - ALL
+
+  # Node 선택
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -----------------------------------------------------------------------------
+# Frontend (Next.js) Configuration
+# -----------------------------------------------------------------------------
+frontend:
+  enabled: true
+
+  # Replica 설정
+  replicaCount: 2
+
+  # 컨테이너 이미지
+  image:
+    repository: apps/demo/k8s-frontend
+    # tag: Git Short Hash로 동적 설정 (helm upgrade --set frontend.image.tag=abc1234)
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  # 서비스 설정
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+
+  # 리소스 제한
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  # Liveness Probe
+  livenessProbe:
+    httpGet:
+      path: /api/health/liveness
+      port: http
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # Readiness Probe
+  readinessProbe:
+    httpGet:
+      path: /api/health/readiness
+      port: http
+    initialDelaySeconds: 15
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  # 환경변수
+  env:
+    - name: NODE_ENV
+      value: "production"
+
+  # ConfigMap에서 환경변수 로드
+  envFrom: []
+
+  # Pod 어노테이션
+  podAnnotations: {}
+
+  # Pod 보안 컨텍스트
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    fsGroup: 1001
+
+  # 컨테이너 보안 컨텍스트
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop:
+        - ALL
+
+  # Node 선택
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -----------------------------------------------------------------------------
+# ServiceAccount Configuration
+# -----------------------------------------------------------------------------
+serviceAccount:
+  # ServiceAccount 생성 여부
+  create: true
+  # ServiceAccount 이름 (빈 값이면 fullname 사용)
+  name: ""
+  # 자동 토큰 마운트
+  automount: true
+  # IRSA (IAM Roles for Service Accounts) 설정
+  annotations:
+    {}
+    # eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/demo-k8s-role
+
+# -----------------------------------------------------------------------------
+# Gateway API HTTPRoute Configuration
+# -----------------------------------------------------------------------------
+httpRoute:
+  enabled: true
+
+  # Gateway 참조 (theshop-eks main-gateway in default namespace)
+  parentRefs:
+    - name: main-gateway
+      namespace: default
+      sectionName: https
+
+  # 호스트명 (환경별 values 파일에서 오버라이드)
+  hostnames:
+    - "demo-k8s.dwoong.com"
+
+  # 추가 어노테이션
+  annotations: {}
+
+# -----------------------------------------------------------------------------
+# HPA (Horizontal Pod Autoscaler) Configuration
+# -----------------------------------------------------------------------------
+autoscaling:
+  # Backend HPA
+  backend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+
+  # Frontend HPA
+  frontend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+
+# -----------------------------------------------------------------------------
+# ConfigMap Configuration
+# -----------------------------------------------------------------------------
+configMap:
+  enabled: true
+  data:
+    SPRING_PROFILES_ACTIVE: "kubernetes"

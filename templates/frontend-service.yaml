@@ -1,0 +1,20 @@
+{{- if .Values.frontend.enabled -}}
+# =============================================================================
+# Frontend Service (Next.js)
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "demo-k8s-chart.frontend.fullname" . }}
+  labels:
+    {{- include "demo-k8s-chart.frontend.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.frontend.service.type }}
+  ports:
+    - port: {{ .Values.frontend.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "demo-k8s-chart.frontend.selectorLabels" . | nindent 4 }}
+{{- end }}

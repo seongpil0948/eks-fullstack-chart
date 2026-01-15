@@ -1,0 +1,39 @@
+# =============================================================================
+# Helm Test - Connection Test for Backend and Frontend
+# =============================================================================
+{{- if .Values.backend.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "demo-k8s-chart.backend.fullname" . }}-test-connection"
+  labels:
+    {{- include "demo-k8s-chart.backend.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['--spider', '--timeout=5', '{{ include "demo-k8s-chart.backend.fullname" . }}:{{ .Values.backend.service.port }}/actuator/health']
+  restartPolicy: Never
+{{- end }}
+---
+{{- if .Values.frontend.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "demo-k8s-chart.frontend.fullname" . }}-test-connection"
+  labels:
+    {{- include "demo-k8s-chart.frontend.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['--spider', '--timeout=5', '{{ include "demo-k8s-chart.frontend.fullname" . }}:{{ .Values.frontend.service.port }}/']
+  restartPolicy: Never
+{{- end }}
+

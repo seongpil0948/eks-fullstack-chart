@@ -1,0 +1,63 @@
+================================================================================
+🚀 Demo-K8s Fullstack Application Deployed!
+================================================================================
+
+📦 Release: {{ .Release.Name }}
+📍 Namespace: {{ .Release.Namespace }}
+
+--------------------------------------------------------------------------------
+📊 Deployed Components:
+--------------------------------------------------------------------------------
+{{- if .Values.backend.enabled }}
+✅ Backend (Spring Boot)
+   - Service: {{ include "demo-k8s-chart.backend.fullname" . }}:{{ .Values.backend.service.port }}
+   - Image: {{ include "demo-k8s-chart.backend.image" . }}
+   - Replicas: {{ .Values.backend.replicaCount }}
+{{- end }}
+
+{{- if .Values.frontend.enabled }}
+✅ Frontend (Next.js)
+   - Service: {{ include "demo-k8s-chart.frontend.fullname" . }}:{{ .Values.frontend.service.port }}
+   - Image: {{ include "demo-k8s-chart.frontend.image" . }}
+   - Replicas: {{ .Values.frontend.replicaCount }}
+{{- end }}
+
+--------------------------------------------------------------------------------
+🌐 Access URLs:
+--------------------------------------------------------------------------------
+{{- if .Values.httpRoute.enabled }}
+{{- range .Values.httpRoute.hostnames }}
+   https://{{ . }}
+{{- end }}
+   
+   📍 Routing:
+      /api/*  → Backend ({{ .Values.backend.service.port }})
+      /*      → Frontend ({{ .Values.frontend.service.port }})
+{{- else }}
+   Port-Forward로 로컬에서 접근:
+   
+   # Frontend 접근
+   kubectl port-forward svc/{{ include "demo-k8s-chart.frontend.fullname" . }} 3000:{{ .Values.frontend.service.port }} -n {{ .Release.Namespace }}
+   
+   # Backend 접근
+   kubectl port-forward svc/{{ include "demo-k8s-chart.backend.fullname" . }} 8080:{{ .Values.backend.service.port }} -n {{ .Release.Namespace }}
+{{- end }}
+
+--------------------------------------------------------------------------------
+🔧 Useful Commands:
+--------------------------------------------------------------------------------
+# 배포 상태 확인
+kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+# 로그 확인
+kubectl logs -l app.kubernetes.io/component=backend -n {{ .Release.Namespace }} -f
+kubectl logs -l app.kubernetes.io/component=frontend -n {{ .Release.Namespace }} -f
+
+# 릴리즈 히스토리
+helm history {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+# 롤백 (이전 버전)
+helm rollback {{ .Release.Name }} <REVISION> -n {{ .Release.Namespace }}
+
+================================================================================
+

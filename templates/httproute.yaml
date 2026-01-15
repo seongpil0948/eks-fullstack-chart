@@ -1,0 +1,52 @@
+{{- if .Values.httpRoute.enabled -}}
+# =============================================================================
+# HTTPRoute - Gateway API Path-Based Routing
+# /api/* -> Backend (Spring Boot)
+# /*     -> Frontend (Next.js)
+# =============================================================================
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "demo-k8s-chart.fullname" . }}
+  labels:
+    {{- include "demo-k8s-chart.labels" . | nindent 4 }}
+  {{- with .Values.httpRoute.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
+  {{- with .Values.httpRoute.hostnames }}
+  hostnames:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    # -------------------------------------------------------------------------
+    # Rule 1: /api/* -> Backend Service
+    # -------------------------------------------------------------------------
+    {{- if .Values.backend.enabled }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: {{ include "demo-k8s-chart.backend.fullname" . }}
+          port: {{ .Values.backend.service.port }}
+          weight: 1
+    {{- end }}
+    # -------------------------------------------------------------------------
+    # Rule 2: /* -> Frontend Service (Catch-all)
+    # -------------------------------------------------------------------------
+    {{- if .Values.frontend.enabled }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "demo-k8s-chart.frontend.fullname" . }}
+          port: {{ .Values.frontend.service.port }}
+          weight: 1
+    {{- end }}
+{{- end }}
+

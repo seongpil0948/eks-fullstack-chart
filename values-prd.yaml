@@ -1,0 +1,82 @@
+# =============================================================================
+# Production Environment Values
+# =============================================================================
+# Usage: helm upgrade --install demo-k8s ./demo-k8s-chart \
+#          --values values.yaml --values values-prd.yaml \
+#          --namespace demo-k8s-prd
+
+# -----------------------------------------------------------------------------
+# Override fullname to ensure predictable resource names
+# Results in: demo-k8s-backend, demo-k8s-frontend
+# -----------------------------------------------------------------------------
+fullnameOverride: "demo-k8s"
+
+# -----------------------------------------------------------------------------
+# HTTPRoute - Production Domain
+# -----------------------------------------------------------------------------
+httpRoute:
+  hostnames:
+    - "demo-k8s-prd.dwoong.com"
+
+# -----------------------------------------------------------------------------
+# Backend - Production Settings
+# -----------------------------------------------------------------------------
+backend:
+  replicaCount: 2
+
+  env:
+    - name: SPRING_PROFILES_ACTIVE
+      value: "kubernetes,prod"
+    - name: JAVA_OPTS
+      value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
+
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+  # Production Pod Disruption Budget
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+# -----------------------------------------------------------------------------
+# Frontend - Production Settings
+# -----------------------------------------------------------------------------
+frontend:
+  replicaCount: 2
+
+  env:
+    - name: NODE_ENV
+      value: "production"
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  # Production Pod Disruption Budget
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+# -----------------------------------------------------------------------------
+# HPA - Production (Enabled)
+# -----------------------------------------------------------------------------
+autoscaling:
+  backend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+  frontend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80

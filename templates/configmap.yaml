@@ -1,0 +1,17 @@
+{{- if .Values.configMap.enabled -}}
+# =============================================================================
+# ConfigMap - Application Configuration
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "demo-k8s-chart.fullname" . }}-config
+  labels:
+    {{- include "demo-k8s-chart.labels" . | nindent 4 }}
+data:
+  {{- range $key, $value := .Values.configMap.data }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+  # Backend API URL for Frontend (K8s Service Discovery)
+  BACKEND_SERVICE_URL: "http://{{ include "demo-k8s-chart.backend.fullname" . }}:{{ .Values.backend.service.port }}"
+{{- end }}
