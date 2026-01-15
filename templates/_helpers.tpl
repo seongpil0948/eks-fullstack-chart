@@ -123,15 +123,22 @@ app.kubernetes.io/component: frontend
 
 {{/*
 Backend image with registry
-- If repository already contains registry (e.g., from Image Updater), use as-is
-- Otherwise, prepend global.imageRegistry
+Priority:
+  1. backend.image.repository (from Image Updater .argocd-source file - full ECR URL)
+  2. backendImageRepository (from values-dev.yaml or values-prd.yaml - relative path)
+  3. backend.image.repository from values.yaml (default)
 */}}
 {{- define "demo-k8s-chart.backend.image" -}}
 {{- $repository := .Values.backend.image.repository -}}
 {{- $tag := .Values.backend.image.tag | default .Chart.AppVersion -}}
+{{- /* Check if Image Updater set full ECR URL */ -}}
 {{- if contains ".ecr." $repository -}}
 {{- printf "%s:%s" $repository $tag -}}
 {{- else -}}
+{{- /* Use environment-specific repository if defined */ -}}
+{{- if .Values.backendImageRepository -}}
+{{- $repository = .Values.backendImageRepository -}}
+{{- end -}}
 {{- $registry := .Values.global.imageRegistry -}}
 {{- printf "%s/%s:%s" $registry $repository $tag -}}
 {{- end -}}
@@ -139,15 +146,22 @@ Backend image with registry
 
 {{/*
 Frontend image with registry
-- If repository already contains registry (e.g., from Image Updater), use as-is
-- Otherwise, prepend global.imageRegistry
+Priority:
+  1. frontend.image.repository (from Image Updater .argocd-source file - full ECR URL)
+  2. frontendImageRepository (from values-dev.yaml or values-prd.yaml - relative path)
+  3. frontend.image.repository from values.yaml (default)
 */}}
 {{- define "demo-k8s-chart.frontend.image" -}}
 {{- $repository := .Values.frontend.image.repository -}}
 {{- $tag := .Values.frontend.image.tag | default .Chart.AppVersion -}}
+{{- /* Check if Image Updater set full ECR URL */ -}}
 {{- if contains ".ecr." $repository -}}
 {{- printf "%s:%s" $repository $tag -}}
 {{- else -}}
+{{- /* Use environment-specific repository if defined */ -}}
+{{- if .Values.frontendImageRepository -}}
+{{- $repository = .Values.frontendImageRepository -}}
+{{- end -}}
 {{- $registry := .Values.global.imageRegistry -}}
 {{- printf "%s/%s:%s" $registry $repository $tag -}}
 {{- end -}}
