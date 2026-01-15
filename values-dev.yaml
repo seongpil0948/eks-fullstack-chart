@@ -12,6 +12,13 @@
 fullnameOverride: "demo-k8s-dev"
 
 # -----------------------------------------------------------------------------
+# Image Configuration - Development ECR Repository
+# apps/demo/k8s-backend-dev, apps/demo/k8s-frontend-dev
+# -----------------------------------------------------------------------------
+backendImageRepository: "apps/demo/k8s-backend-dev"
+frontendImageRepository: "apps/demo/k8s-frontend-dev"
+
+# -----------------------------------------------------------------------------
 # HTTPRoute - Development Domain
 # -----------------------------------------------------------------------------
 httpRoute:
