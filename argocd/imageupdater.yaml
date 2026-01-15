@@ -1,0 +1,88 @@
+# =============================================================================
+# ImageUpdater CRD - demo-k8s Applications (v1.0.x)
+# =============================================================================
+#
+# 초기 배포:
+#   kubectl apply -f argocd/
+#
+# v1.0.x부터 annotation 방식이 deprecated 되어 CRD 방식 사용 필수
+#
+# 배포 흐름:
+#   1. GitLab Runner가 ECR에 이미지 푸시 (tag: abc1234)
+#   2. Image Updater가 새 태그 감지
+#   3. .argocd-source-demo-k8s-<env>.yaml에 태그 커밋
+#   4. Argo CD가 감지하여 동기화
+#
+# ECR Repositories:
+#   - DEV: apps/demo/k8s-backend-dev, apps/demo/k8s-frontend-dev
+#   - PRD: apps/demo/k8s-backend-prd, apps/demo/k8s-frontend-prd
+#
+# =============================================================================
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: demo-k8s
+  namespace: argocd
+spec:
+  namespace: argocd
+
+  # ---------------------------------------------------------------------------
+  # Global Settings
+  # ---------------------------------------------------------------------------
+  commonUpdateSettings:
+    updateStrategy: newest-build
+    forceUpdate: false
+
+  writeBackConfig:
+    method: "git:secret:argocd/argocd-image-updater-git-creds"
+
+  # ---------------------------------------------------------------------------
+  # Application References
+  # ---------------------------------------------------------------------------
+  applicationRefs:
+    # =========================================================================
+    # DEV Environment - Auto Sync
+    # =========================================================================
+    - namePattern: "demo-k8s-dev"
+      writeBackConfig:
+        method: "git:secret:argocd/argocd-image-updater-git-creds"
+        gitConfig:
+          branch: "dev"
+      images:
+        - alias: backend
+          imageName: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-backend-dev
+          manifestTargets:
+            helm:
+              name: backend.image.repository
+              tag: backend.image.tag
+
+        - alias: frontend
+          imageName: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-frontend-dev
+          manifestTargets:
+            helm:
+              name: frontend.image.repository
+              tag: frontend.image.tag
+
+    # =========================================================================
+    # PRD Environment - Manual Sync
+    # =========================================================================
+    - namePattern: "demo-k8s-prd"
+      writeBackConfig:
+        method: "git:secret:argocd/argocd-image-updater-git-creds"
+        gitConfig:
+          branch: "prd"
+      images:
+        - alias: backend
+          imageName: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-backend-prd
+          manifestTargets:
+            helm:
+              name: backend.image.repository
+              tag: backend.image.tag
+
+        - alias: frontend
+          imageName: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-frontend-prd
+          manifestTargets:
+            helm:
+              name: frontend.image.repository
+              tag: frontend.image.tag

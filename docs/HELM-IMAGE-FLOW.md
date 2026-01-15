@@ -181,6 +181,43 @@ backendImageRepository: "apps/demo/k8s-backend-dev"  # ← 여기서 지정
 
 ---
 
+---
+
+## 초기 배포 (신규 클러스터)
+
+Chart Repo에 Argo CD 리소스가 포함되어 있으므로, 초기 1회 수동 apply 필요:
+
+```bash
+# Chart Repo 클론
+git clone https://gitlab.dwoong.com/example/eks-fullstack-chart.git
+cd eks-fullstack-chart
+
+# Argo CD Application + ImageUpdater 등록
+kubectl apply -f argocd/
+```
+
+이후 모든 배포는 GitOps로 자동화됩니다.
+
+---
+
+## 디렉토리 구조
+
+```
+k8s-fullstack-chart/
+├── argocd/                      # Argo CD 리소스 (초기 apply용)
+│   ├── application-dev.yaml     # DEV Application (auto-sync)
+│   ├── application-prd.yaml     # PRD Application (manual-sync)
+│   └── imageupdater.yaml        # Image Updater CRD
+├── templates/                   # Helm 템플릿
+├── values.yaml                  # 기본값
+├── values-dev.yaml              # DEV 오버라이드
+├── values-prd.yaml              # PRD 오버라이드
+└── docs/
+    └── HELM-IMAGE-FLOW.md       # 이 문서
+```
+
+---
+
 ## 관련 문서
 
 - [Argo CD Image Updater - Images Configuration](https://argocd-image-updater.readthedocs.io/en/stable/configuration/images/)

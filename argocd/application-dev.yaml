@@ -1,0 +1,67 @@
+# =============================================================================
+# Argo CD Application - demo-k8s-dev (자동 동기화)
+# =============================================================================
+#
+# 초기 배포:
+#   kubectl apply -f argocd/
+#
+# 배포 흐름:
+#   1. GitLab Runner가 ECR에 이미지 푸시 (tag: abc1234)
+#   2. Image Updater가 새 태그 감지
+#   3. .argocd-source-demo-k8s-dev.yaml에 태그 커밋
+#   4. Argo CD가 자동으로 클러스터에 동기화
+#
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-k8s-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # ===========================================================================
+  # Source Configuration
+  # ===========================================================================
+  source:
+    repoURL: https://gitlab.dwoong.com/example/eks-fullstack-chart.git
+    path: .
+    targetRevision: dev
+
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-dev.yaml
+      parameters:
+        - name: global.imageRegistry
+          value: "725129837589.dkr.ecr.ap-northeast-2.amazonaws.com"
+
+  # ===========================================================================
+  # Destination Configuration
+  # ===========================================================================
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-k8s-dev
+
+  # ===========================================================================
+  # Sync Policy - AUTOMATED for dev
+  # ===========================================================================
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

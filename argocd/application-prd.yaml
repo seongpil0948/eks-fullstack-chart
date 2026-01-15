@@ -1,0 +1,67 @@
+# =============================================================================
+# Argo CD Application - demo-k8s-prd (수동 동기화)
+# =============================================================================
+#
+# 초기 배포:
+#   kubectl apply -f argocd/
+#
+# 배포 흐름:
+#   1. GitLab Runner가 ECR에 이미지 푸시 (tag: abc1234)
+#   2. Image Updater가 새 태그 감지
+#   3. .argocd-source-demo-k8s-prd.yaml에 태그 커밋
+#   4. Argo CD UI에서 수동 Sync 버튼 클릭
+#
+# 수동 Sync 이유:
+#   - Production 환경 보호
+#   - 배포 전 검토 시간 확보
+#   - 롤백 결정 유연성
+#
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-k8s-prd
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # ===========================================================================
+  # Source Configuration
+  # ===========================================================================
+  source:
+    repoURL: https://gitlab.dwoong.com/example/eks-fullstack-chart.git
+    path: .
+    targetRevision: prd
+
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-prd.yaml
+      parameters:
+        - name: global.imageRegistry
+          value: "725129837589.dkr.ecr.ap-northeast-2.amazonaws.com"
+
+  # ===========================================================================
+  # Destination Configuration
+  # ===========================================================================
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-k8s-prd
+
+  # ===========================================================================
+  # Sync Policy - MANUAL for prd (no automated section)
+  # ===========================================================================
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
