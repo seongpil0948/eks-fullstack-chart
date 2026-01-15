@@ -123,20 +123,32 @@ app.kubernetes.io/component: frontend
 
 {{/*
 Backend image with registry
+- If repository already contains registry (e.g., from Image Updater), use as-is
+- Otherwise, prepend global.imageRegistry
 */}}
 {{- define "demo-k8s-chart.backend.image" -}}
-{{- $registry := .Values.global.imageRegistry -}}
 {{- $repository := .Values.backend.image.repository -}}
 {{- $tag := .Values.backend.image.tag | default .Chart.AppVersion -}}
+{{- if contains ".ecr." $repository -}}
+{{- printf "%s:%s" $repository $tag -}}
+{{- else -}}
+{{- $registry := .Values.global.imageRegistry -}}
 {{- printf "%s/%s:%s" $registry $repository $tag -}}
+{{- end -}}
 {{- end }}
 
 {{/*
 Frontend image with registry
+- If repository already contains registry (e.g., from Image Updater), use as-is
+- Otherwise, prepend global.imageRegistry
 */}}
 {{- define "demo-k8s-chart.frontend.image" -}}
-{{- $registry := .Values.global.imageRegistry -}}
 {{- $repository := .Values.frontend.image.repository -}}
 {{- $tag := .Values.frontend.image.tag | default .Chart.AppVersion -}}
+{{- if contains ".ecr." $repository -}}
+{{- printf "%s:%s" $repository $tag -}}
+{{- else -}}
+{{- $registry := .Values.global.imageRegistry -}}
 {{- printf "%s/%s:%s" $registry $repository $tag -}}
+{{- end -}}
 {{- end }}
