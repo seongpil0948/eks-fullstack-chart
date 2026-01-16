@@ -34,6 +34,7 @@ spec:
       valueFiles:
         - values.yaml
         - values-dev.yaml
+        - .argocd-source-demo-k8s-dev.yaml
       parameters:
         - name: global.imageRegistry
           value: "725129837589.dkr.ecr.ap-northeast-2.amazonaws.com"
