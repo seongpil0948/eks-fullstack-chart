@@ -7,7 +7,7 @@ helm:
     value: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-backend-dev
     forcestring: true
   - name: backend.image.tag
-    value: de9130ed
+    value: 26b580e4
     forcestring: true
   - name: frontend.image.repository
     value: 725129837589.dkr.ecr.ap-northeast-2.amazonaws.com/apps/demo/k8s-frontend-dev
