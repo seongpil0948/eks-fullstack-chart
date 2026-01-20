@@ -36,15 +36,10 @@ backend:
       value: "kubernetes,dev"
     - name: JAVA_OPTS
       value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
-    # TODO: [DB-SHARED] Dev RDS 복구 후 원복 필요
-    # - 원본 Host: shop-general-dev.cl8szcmimapy.ap-northeast-2.rds.amazonaws.com
-    # - 원본 User: shop_admin_dev
-    # - 현재 상태: Dev RDS 장애로 Prd RDS 임시 사용 중
     - name: SPRING_DATASOURCE_URL
-      value: "jdbc:postgresql://shop-general.cl8szcmimapy.ap-northeast-2.rds.amazonaws.com:5432/demo_k8s"
+      value: "jdbc:postgresql://shop-general-dev.cl8szcmimapy.ap-northeast-2.rds.amazonaws.com:5432/demo_k8s"
     - name: SPRING_DATASOURCE_USERNAME
-      value: "shop_admin"
-    # TODO: [DB-SHARED] Dev RDS 복구 후 Secret도 dev용으로 변경 필요
+      value: "demo_k8s_user"
     - name: SPRING_DATASOURCE_PASSWORD
       valueFrom:
         secretKeyRef:
